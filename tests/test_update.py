@@ -93,7 +93,7 @@ def test_new_version_runs_setup_and_restarts_last(monkeypatch, folders):
 
 def test_without_new_version_only_the_system(monkeypatch, folders):
     code, s, calls = worker(monkeypatch, folders, '1.1.0')
-    assert code == 0 and not any('setup.sh' in c for c in calls) and any('full-upgrade' in c for c in calls)
+    assert code == 0 and not any('setup.sh' in c for c in calls) and any('force-confold' in c and c.endswith('full-upgrade') for c in calls)
 
 
 def test_failed_setup_is_reported_and_obs_started_again(monkeypatch, folders):

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Setup shows the progress of package and Flatpak steps instead of staying silent for minutes
+- Setup and updater keep changed configuration files and never wait for an invisible question
+- An interrupted package installation is finished on the next run
+
 ## 1.1.0 (pre-release)
 
 - Updates in the panel (administrators) and with `obs-web update`: OBS-Web itself, Ubuntu, OBS, NDI plugin and Planning Center Live

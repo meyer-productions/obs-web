@@ -24,18 +24,24 @@ FILES_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)/files"
 export DEBIAN_FRONTEND=noninteractive
 
 log() { printf '\n==> %s\n' "$*"; }
+# Package steps show their progress and never wait for an answer: changed configuration files are kept.
+pkg() {
+  apt-get -y -q -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@" </dev/null
+}
 as_obs() { runuser -u "${OBS_USER}" -- env XDG_RUNTIME_DIR="/run/user/$(id -u "${OBS_USER}")" "$@"; }
 
 # ---------------------------------------------------------------------------
-log "System packages"
+log "System packages (can take several minutes, please do not interrupt)"
 timedatectl set-timezone "${OBSWEB_TIMEZONE:-UTC}" || true
-apt-get update -qq
-apt-get -y -qq full-upgrade >/dev/null
-apt-get -y -qq install --no-install-recommends \
+dpkg --force-confdef --force-confold --configure -a </dev/null  # finish an interrupted earlier run
+pkg -f install
+pkg update
+pkg full-upgrade
+pkg install --no-install-recommends \
   flatpak avahi-daemon avahi-utils libnss-mdns dbus-user-session \
   openbox pipewire pipewire-pulse wireplumber \
   caddy openssl curl ca-certificates jq unzip xz-utils python3-bcrypt \
-  fonts-dejavu-core fonts-noto-core x11-xserver-utils xdg-utils locales >/dev/null
+  fonts-dejavu-core fonts-noto-core x11-xserver-utils xdg-utils locales
 sed -i 's/^# *de_CH.UTF-8/de_CH.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen >/dev/null
 systemctl enable --now avahi-daemon >/dev/null
@@ -50,7 +56,7 @@ log "KasmVNC ${KASMVNC_VERSION}"
 if [ "$(dpkg-query -W -f='${Version}' kasmvncserver 2>/dev/null || true)" != "${KASMVNC_VERSION}-1" ]; then
   deb="/tmp/kasmvncserver_${KASMVNC_VERSION}.deb"
   curl -fsSL -o "${deb}" "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_ubuntu_noble_${KASMVNC_VERSION}_amd64.deb"
-  apt-get -y -qq install "${deb}" >/dev/null
+  pkg install "${deb}"
   rm -f "${deb}"
 fi
 usermod -aG ssl-cert "${OBS_USER}"
@@ -58,11 +64,12 @@ loginctl enable-linger "${OBS_USER}"
 systemctl start "user@$(id -u "${OBS_USER}")" || true
 
 # ---------------------------------------------------------------------------
-log "OBS + DistroAV (Flatpak)"
+log "OBS + DistroAV (Flatpak, can take several minutes)"
 flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 # The DistroAV extension unpacks the NDI SDK as extra data; in an unprivileged LXC tar cannot chown one
 # licence file (uid 1000) – the library itself is installed, verified below.
-flatpak install -y --system --noninteractive flathub "${APP}" "${NDI_EXT}" >/dev/null 2>&1 || true
+flatpak install -y --system --noninteractive flathub "${APP}" "${NDI_EXT}" </dev/null || \
+  echo "Note: an error about the NDI licence file is expected here, the library is checked next."
 ndi_dir="$(flatpak info --system --show-location "${NDI_EXT}")/files/extra/lib"
 if ! ls "${ndi_dir}"/libndi.so.6.* >/dev/null 2>&1; then
   echo "ERROR: NDI runtime (libndi) missing in ${ndi_dir}" >&2

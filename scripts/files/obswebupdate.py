@@ -231,6 +231,11 @@ def download(version):
             os.remove(archive)
 
 
+# keep changed configuration files instead of asking (nobody could answer), wait for a running apt
+APT = ['env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', '-y', '-q', '-o', 'DPkg::Lock::Timeout=300',
+       '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold']
+
+
 def run(cmd, error):
     print('$ ' + ' '.join(cmd), flush=True)
     if subprocess.run(cmd, stdin=subprocess.DEVNULL).returncode and error:
@@ -280,9 +285,10 @@ def worker():
             run(['bash', os.path.join(source, 'scripts', 'setup.sh')], 'The installation failed.')
         else:
             step('Installing system updates …')
-            run(['apt-get', 'update', '-qq'], 'The system updates failed.')
-            run(['env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', '-y', '-qq', 'full-upgrade'],
-                'The system updates failed.')
+            run(['env', 'DEBIAN_FRONTEND=noninteractive', 'dpkg', '--force-confdef', '--force-confold',
+                 '--configure', '-a'], 'The system updates failed.')
+            for args in (['-f', 'install'], ['update'], ['full-upgrade']):
+                run(APT + args, 'The system updates failed.')
             run(['/usr/local/sbin/obs-web-plugin-update'], None)
         step('Updating OBS and the NDI plugin …')
         # reports an error for one NDI licence file in unprivileged containers although all is well
