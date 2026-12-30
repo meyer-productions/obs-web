@@ -100,3 +100,7 @@ Zeitzone und OBS-Sprache stehen in `.env` als `OBSWEB_TIMEZONE` und `OBSWEB_LANG
 | Passwort vergessen | Proxmox-Konsole: `obs-web-auth user passwd <name>` oder `obs-web-auth off` |
 | Netzwerk nicht erreichbar | Proxmox-Konsole: `obs-web-net dhcp` |
 | «Cannot change ownership» zu `libndi_licenses.txt` beim Update | im unprivilegierten Container harmlos |
+
+## Sicherheit
+
+KasmVNC und das Panel sind nur auf `127.0.0.1` erreichbar, der Zugriff läuft immer über HTTPS. Passwörter werden als bcrypt-Hash gespeichert. `setup.sh` kann man gefahrlos nochmals ausführen: Szenen, Profile, Benutzer und Zertifikat bleiben erhalten.

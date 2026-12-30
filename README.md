@@ -23,6 +23,7 @@ OBS-Web runs OBS Studio in a small Proxmox container and shows its complete inte
 
 - **The real OBS.** Docks, plugins, studio mode, scene collections: everything works as on a desktop, for several people at once.
 - **NDI built in.** DistroAV is installed and checked, sources are found through mDNS.
+- **Planning Center overlays.** The OBS plugin [Planning Center Live](https://github.com/meyer-productions/planning-center-live) is preinstalled: countdown, run sheet and clock.
 - **Users and roles.** Administrator, operator and viewer. Viewers can watch and cannot click or type.
 - **Network settings with a safety net.** Change from DHCP to a static address in the browser. Without confirmation the old address returns after 3 minutes.
 - **Comes back by itself.** OBS restarts about 5 seconds after a crash, without the safe mode question.
@@ -79,14 +80,40 @@ Everything else is in the **[manual](docs/manual.md)**: roles, network, GPU, upd
 
 ```mermaid
 flowchart LR
-  B[Browser] -- HTTPS --> C[Caddy]
-  C -- every request: session valid? --> P[OBS-Web panel]
-  C --> K[KasmVNC display]
-  K --- O[OBS Studio + DistroAV]
-  N1[NDI sources] --> O --> N2[NDI output]
+  subgraph IN["NDI sources"]
+    direction TB
+    A1["Cameras"]
+    A2["Slides and lyrics PC"]
+    A3["Other NDI devices"]
+  end
+  subgraph BOX["OBS-Web"]
+    direction TB
+    S["OBS Studio<br/>scenes and layouts"]
+    L["Planning Center Live<br/>countdown, run sheet, clock"]
+    L --> S
+  end
+  subgraph OUT["NDI receivers"]
+    direction TB
+    Z1["Stage and foyer screens"]
+    Z2["Streaming PC or recorder"]
+  end
+  PC(["Planning Center Services"]) -. API .-> L
+  A1 & A2 & A3 == NDI ==> S
+  S == "NDI program" ==> Z1 & Z2
+  U(["Browser"]) -. "operate" .-> BOX
 ```
 
-KasmVNC and the panel listen on `127.0.0.1` only. Passwords are stored as bcrypt hashes. Running `setup.sh` again is safe: scenes, profiles, users and the certificate stay.
+1. **NDI in.** DistroAV finds the NDI sources on your network. In OBS you add them as **NDI Source**, as on any PC.
+2. **Build the picture.** Combine cameras, slides and overlays in scenes, and switch them in the browser or by remote control.
+3. **NDI out.** The program goes back onto the network as a new NDI source. Every screen, switcher or streaming PC that receives NDI can use it.
+
+The container has to be in the same network as the NDI devices, because sources are found over mDNS.
+
+### Countdown and run sheet from Planning Center
+
+The setup also installs **[Planning Center Live](https://github.com/meyer-productions/planning-center-live)**, our OBS plugin for Planning Center Services LIVE. It shows the current item with the remaining time, a big countdown, the run sheet or a clock as an overlay. Together with the NDI output you get, for example, a stage display without an extra PC.
+
+To use it, enter your token under **Tools > Planning Center Live settings** and add the source **Planning Center Live** to a scene. If you don't use Planning Center, simply ignore the plugin.
 
 ## Try the panel without a container
 

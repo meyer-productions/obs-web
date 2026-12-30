@@ -100,3 +100,7 @@ Put time zone and OBS language into `.env` as `OBSWEB_TIMEZONE` and `OBSWEB_LANG
 | Password forgotten | Proxmox console: `obs-web-auth user passwd <name>` or `obs-web-auth off` |
 | Network unreachable | Proxmox console: `obs-web-net dhcp` |
 | “Cannot change ownership” for `libndi_licenses.txt` during an update | harmless in an unprivileged container |
+
+## Security
+
+KasmVNC and the panel listen on `127.0.0.1` only, access is always through HTTPS. Passwords are stored as bcrypt hashes. Running `setup.sh` again is safe: scenes, profiles, users and the certificate stay.
