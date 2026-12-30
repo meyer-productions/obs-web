@@ -247,6 +247,9 @@ install -m 0750 "${FILES_DIR}/obs-web-auth" /usr/local/sbin/obs-web-auth
 # network settings (DHCP / static IPv4 via .pve-ignore markers; panel section "Netzwerk")
 install -m 0644 "${FILES_DIR}/obswebnet.py" /usr/local/lib/obs-web-admin/obswebnet.py
 install -m 0750 "${FILES_DIR}/obs-web-net" /usr/local/sbin/obs-web-net
+# updates (panel section "Updates", obs-web-update on the console)
+install -m 0644 "${FILES_DIR}/obswebupdate.py" /usr/local/lib/obs-web-admin/obswebupdate.py
+install -m 0750 "${FILES_DIR}/obs-web-update" /usr/local/sbin/obs-web-update
 
 cat > /usr/local/sbin/obs-web-plugin-update <<EOF
 #!/usr/bin/env bash
@@ -293,6 +296,7 @@ case "${1:-status}" in
     lastlog="$logdir/$(ls -t "$logdir" 2>/dev/null | head -1)"
     printf '%-19s %s\n' "Renderer:" "$(grep -m1 -o 'OpenGL on adapter .*' "$lastlog" 2>/dev/null | sed 's/OpenGL on adapter //')"
     printf '%-19s %s\n' "NDI plugin:" "$(grep -q 'plugin loaded (full NDI features)' "$lastlog" 2>/dev/null && echo 'loaded (full NDI features)' || echo 'NOT loaded – see: obs-web logs')"
+    printf '%-19s %s\n' "OBS-Web version:" "$(cat /usr/local/lib/obs-web-admin/VERSION 2>/dev/null || echo -)"
     printf '%-19s %s\n' "OBS version:" "$(flatpak info --system com.obsproject.Studio 2>/dev/null | awk -F': ' '/Version/{print $2; exit}')"
     printf '%-19s %s\n' "DistroAV:" "$(flatpak info --system com.obsproject.Studio.Plugin.DistroAV 2>/dev/null | awk -F': ' '/Version/{print $2; exit}')"
     printf '%-19s %s\n' "PCO Live:" "$(cat /home/$u/.var/app/com.obsproject.Studio/config/obs-studio/plugins/planning-center-live/VERSION 2>/dev/null || echo -)"
@@ -310,10 +314,8 @@ case "${1:-status}" in
   restart-all) uctl restart kasmvnc.service obs.service; systemctl restart caddy; sleep 3; "$0" status ;;
   logs) journalctl _SYSTEMD_USER_UNIT=obs.service -n "${2:-80}" --no-pager ;;
   update)
-    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get -y -qq full-upgrade
-    flatpak update -y --system --noninteractive || true
-    /usr/local/sbin/obs-web-plugin-update
-    echo "Done. Restart OBS with: obs-web restart"
+    # OBS-Web, Ubuntu, OBS, DistroAV and plugin; makes a backup first and restarts OBS at the end
+    exec /usr/local/sbin/obs-web-update run
     ;;
   import-scenes)
     # obs-web import-scenes <collection.json>  – OBS scene collection export (File: Scene Collection > Export)
@@ -532,5 +534,9 @@ else
     echo "Display and OBS unchanged – no restart"
   fi
 fi
+# last step: the version counts as installed only after everything above has worked
+for f in "${FILES_DIR}/../../VERSION" "${FILES_DIR}/../VERSION"; do
+  if [ -f "${f}" ]; then install -m 0644 "${f}" /usr/local/lib/obs-web-admin/VERSION; break; fi
+done
 sleep 5
 /usr/local/sbin/obs-web status

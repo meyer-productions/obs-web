@@ -86,3 +86,7 @@ button.icon { width: 32px; height: 32px; padding: 0; display: grid; place-items:
 .lang button { padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: #9aa0a9; font: inherit; font-size: 12px; cursor: pointer; }
 .lang button:hover { color: #fff; }
 .lang button[aria-pressed="true"] { background: rgba(255, 255, 255, .1); color: #fff; }
+
+/* updates */
+.new { color: var(--warn); font-weight: 600; }
+.hint a { color: var(--fg); }

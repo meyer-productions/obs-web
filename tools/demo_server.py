@@ -20,6 +20,7 @@ FILES = os.path.join(HERE, '..', 'scripts', 'files')
 sys.path.insert(0, FILES)
 import obswebauth as A  # noqa: E402
 import obswebnet as N  # noqa: E402
+import obswebupdate as U  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('obs_web_admin', os.path.join(FILES, 'obs-web-admin.py'))
 W = importlib.util.module_from_spec(spec)
@@ -73,13 +74,43 @@ def net_revert(_reason=''):
 N.live, N.configured, N.pending = net_live, lambda: dict(NET['cfg']), net_pending
 N.start_change, N.confirm, N.revert, N.activate = net_start, net_confirm, net_revert, lambda: None
 
+# ---- updates: nothing is downloaded, the steps only pass by
+UPD = {'installed': '1.1.0', 'latest': '1.2.0', 'started': 0, 'finished': 0}
+STEPS = ('Backing up scenes and settings …', 'Downloading OBS-Web …', 'Installing OBS-Web and system updates …',
+         'Updating OBS and the NDI plugin …', 'Restarting OBS …')
+STEP_SECONDS = float(os.environ.get('DEMO_STEP', '3'))
+
+
+def upd_state(force=False):
+    p = {}
+    if UPD['started']:
+        n = int((time.time() - UPD['started']) / STEP_SECONDS)
+        if n < len(STEPS):
+            p = {'state': 'running', 'step': STEPS[n], 'started': UPD['started']}
+        else:
+            UPD.update(installed=UPD['latest'], finished=time.time(), started=0)
+    if not p and UPD['finished']:
+        p = {'state': 'ok', 'to': UPD['installed'], 'finished': UPD['finished']}
+    return {'installed': UPD['installed'], 'latest': UPD['latest'], 'checked': time.time(), 'check_error': '',
+            'newer': U.parse(UPD['latest']) > U.parse(UPD['installed']),
+            'notes': f'https://github.com/{U.REPO}/releases', 'progress': p}
+
+
+def upd_start():
+    if UPD['started']:
+        raise U.UpdateError('An update is already running.')
+    UPD['started'] = time.time()
+
+
+U.state, U.start = upd_state, upd_start
+
 spec.loader.exec_module(W)
 W.SESSIONS.path = os.path.join(TMP.name, 'sessions.json')
 W.SESSIONS.data = {}
 W.BRANDING_FILE = os.path.join(TMP.name, 'branding.json')
 
 ROWS = [['KasmVNC', 'active'], ['OBS', 'active'], ['Caddy', 'active'], ['Admin panel', 'active'], ['Avahi', 'active'],
-        ['GPU', '/dev/dri/renderD128'], ['Renderer', 'Intel UHD Graphics 630'],
+        ['GPU', '/dev/dri/renderD128'], ['Renderer', 'Intel UHD Graphics 630'], ['OBS-Web version', '1.1.0'],
         ['NDI plugin', 'loaded (full NDI features)'],
         ['NDI output', 'OBS-WEB (Program)'], ['NDI sources', '4 on the network'], ['Network', 'DHCP']]
 W.later = lambda *a, **k: None  # no OBS restart, no network change on this computer

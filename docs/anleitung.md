@@ -52,7 +52,11 @@ pct reboot <CTID>
 | `obs-web restart` | OBS neu starten, der Browserzugang bleibt |
 | `obs-web restart-all` | OBS, Anzeige und Caddy neu starten |
 | `obs-web logs [n]` | letzte Meldungen des OBS-Dienstes |
-| `obs-web update` | Ubuntu, OBS, DistroAV und Plugin aktualisieren, danach `obs-web restart` |
+| `obs-web update` | sichern, dann OBS-Web, Ubuntu, OBS, DistroAV und Plugin aktualisieren; **startet OBS neu** |
+| `obs-web-update` | installierte und neueste Version anzeigen |
+| `obs-web-update log` | Ausgabe des letzten Updates |
+| `obs-web-update backups` | Sicherungen vor den Updates auflisten |
+| `obs-web-update restore <Datei>` | Szenen, Profile und Einstellungen zurückholen; startet OBS neu |
 | `obs-web import-scenes <datei.json>` | Szenensammlung importieren und aktivieren |
 | `obs-web-plugin-update [--force]` | nur das Plugin Planning Center Live aktualisieren |
 | `obs-web-auth` | Schutz und Benutzer anzeigen |
@@ -68,9 +72,15 @@ pct reboot <CTID>
 
 OBS-Logdateien: `/home/obs/.var/app/com.obsproject.Studio/config/obs-studio/logs/`
 
-## OBS-Web selbst aktualisieren
+## Updates
 
-Im Ordner des Repositorys `git pull`, danach im Container `bash scripts/setup.sh` oder vom Computer aus `python scripts/provision.py setup`. OBS startet nur neu, wenn sich etwas Wesentliches geändert hat.
+Im Panel unter **Updates** (nur Administratoren) oder mit `obs-web update` im Container. OBS-Web sucht auf GitHub nach einer neuen Version, installiert aber nie etwas von selbst.
+
+Ein Update sichert zuerst Szenen, Profile und Einstellungen von OBS, aktualisiert dann OBS-Web, Ubuntu, OBS, das NDI-Plugin und Planning Center Live und startet am Schluss OBS neu. NDI-Ausgaben, Streams und Aufnahmen werden dabei unterbrochen, also nicht während eines Anlasses starten. Mindestens 3 GB Speicherplatz müssen frei sein.
+
+Die letzten fünf Sicherungen liegen in `/var/lib/obs-web/backups`. Sie können Stream-Schlüssel enthalten und sind nur für root lesbar. Wer ganz zum vorherigen Stand zurück können will, macht vorher in Proxmox einen Snapshot oder ein Backup des Containers.
+
+**Von 1.0.0 aus**, das noch keinen Updater hat, oder von Hand: Im Ordner des Repositorys `git pull`, danach im Container `bash scripts/setup.sh` oder vom Computer aus `python scripts/provision.py setup`. OBS startet nur neu, wenn sich etwas Wesentliches geändert hat.
 
 `python scripts/provision.py recreate --yes` **löscht den Container** und baut ihn neu auf. Exportiere vorher deine Szenensammlung.
 

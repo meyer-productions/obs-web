@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""OBS-Web updates on the console.
+
+  obs-web-update              installed and latest version
+  obs-web-update run          update OBS-Web, Ubuntu, OBS, NDI and the plugin; restarts OBS
+  obs-web-update log          output of the last update
+  obs-web-update backups      list the backups made before updates
+  obs-web-update restore <file>   bring scenes, profiles and settings back from a backup
+"""
+import sys
+import time
+
+sys.path.insert(0, '/usr/local/lib/obs-web-admin')
+import obswebupdate as U  # noqa: E402
+
+
+def show_log():
+    try:
+        with open(U.LOG, encoding='utf-8', errors='replace') as f:
+            print(f.read())
+    except OSError:
+        print('No update has run yet.')
+
+
+def follow():
+    last = ''
+    while True:
+        p = U.progress()
+        if p.get('step') != last:
+            last = p.get('step')
+            print(last, flush=True)
+        if p.get('state') == 'ok':
+            print(f"Done. OBS-Web {p.get('to')}, backup: {p.get('backup')}")
+            return 0
+        if p.get('state') == 'failed':
+            print(f"Update failed: {p.get('error')} (details: obs-web-update log)", file=sys.stderr)
+            return 1
+        time.sleep(1)
+
+
+def main():
+    cmd, args = (sys.argv[1:2] or ['status'])[0], sys.argv[2:]
+    if cmd == 'status':
+        s = U.state(force=True)
+        print(f"Installed: {s['installed'] or 'unknown'}\nLatest:    {s['latest'] or 'unknown'}")
+        print(s['check_error'] or ('New version available: obs-web-update run' if s['newer'] else 'OBS-Web is up to date.'))
+    elif cmd == 'run':
+        U.start()
+        return follow()
+    elif cmd == 'worker':  # started by systemd-run
+        return U.worker()
+    elif cmd == 'log':
+        show_log()
+    elif cmd == 'backups':
+        print('\n'.join(U.backups()) or 'No backups yet.')
+    elif cmd == 'restore' and len(args) == 1:
+        U.restore(args[0])
+        print('Restored, OBS is running again.')
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except U.UpdateError as e:
+        sys.exit(f'Error: {e}')
+    except KeyboardInterrupt:
+        sys.exit('\nThe update continues in the background: obs-web-update log')

@@ -8,7 +8,8 @@
 Panel functions by role
   - everybody:  status, own password, log out
   - operator:   + restart OBS
-  - admin:      + access protection on/off, users and roles, branding, network (DHCP / static IPv4)
+  - admin:      + access protection on/off, users and roles, branding, network (DHCP / static IPv4),
+                updates (only on request, never automatic)
 
 Security
   - listens on localhost only
@@ -35,6 +36,7 @@ from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import obswebauth as A  # noqa: E402
 import obswebnet as N  # noqa: E402
+import obswebupdate as U  # noqa: E402
 
 LISTEN = ('127.0.0.1', 8445)
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'obs-web-static')
@@ -357,6 +359,10 @@ class Handler(BaseHTTPRequestHandler):
                 if role not in CAN['manage']:
                     return self._send(403, {'error': 'Administrators only'})
                 return self._send(200, N.state(self._host()))
+            if p == '/api/update':
+                if role not in CAN['manage']:
+                    return self._send(403, {'error': 'Administrators only'})
+                return self._send(200, U.state())
             return self._send(404, {'error': 'not found'})
 
         return self._static(p.lstrip('/'))
@@ -424,6 +430,12 @@ class Handler(BaseHTTPRequestHandler):
                 if p == '/api/branding':
                     return self._send(200, {'ok': True, 'branding': save_branding(data)})
 
+                if p == '/api/update-check':
+                    return self._send(200, U.state(force=True))
+                if p == '/api/update':
+                    U.start()
+                    return self._send(200, U.state())
+
                 if p == '/api/network':
                     N.start_change(N.validate(data), self._host())
                     later(N.activate)  # after the response: the connection may drop briefly
@@ -455,7 +467,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(400, {'error': 'Unknown action'})
                 else:
                     return self._send(404, {'error': 'not found'})
-            except (A.AccessError, N.NetError) as e:
+            except (A.AccessError, N.NetError, U.UpdateError) as e:
                 return self._send(400, {'error': str(e)})
             A.save(cfg)
             SESSIONS.prune(cfg)

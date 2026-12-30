@@ -52,7 +52,11 @@ pct reboot <CTID>
 | `obs-web restart` | restart OBS, browser access stays |
 | `obs-web restart-all` | restart OBS, display and Caddy |
 | `obs-web logs [n]` | last messages of the OBS service |
-| `obs-web update` | update Ubuntu, OBS, DistroAV and plugin, then run `obs-web restart` |
+| `obs-web update` | back up, then update OBS-Web, Ubuntu, OBS, DistroAV and plugin; **restarts OBS** |
+| `obs-web-update` | show installed and latest version |
+| `obs-web-update log` | output of the last update |
+| `obs-web-update backups` | list the backups made before updates |
+| `obs-web-update restore <file>` | bring scenes, profiles and settings back; restarts OBS |
 | `obs-web import-scenes <file.json>` | import and activate a scene collection |
 | `obs-web-plugin-update [--force]` | update the Planning Center Live plugin only |
 | `obs-web-auth` | show protection and users |
@@ -68,9 +72,15 @@ pct reboot <CTID>
 
 OBS log files: `/home/obs/.var/app/com.obsproject.Studio/config/obs-studio/logs/`
 
-## Updating OBS-Web itself
+## Updates
 
-In the folder with the repository: `git pull`, then `bash scripts/setup.sh` in the container or `python scripts/provision.py setup` from your computer. OBS restarts only if something relevant changed.
+In the panel under **Updates** (administrators only), or with `obs-web update` in the container. OBS-Web looks for a new release on GitHub, but never installs anything on its own.
+
+An update backs up the OBS scenes, profiles and settings, then updates OBS-Web, Ubuntu, OBS, the NDI plugin and Planning Center Live, and finally restarts OBS. NDI outputs, streams and recordings are interrupted, so do not start it during an event. At least 3 GB of disk space must be free.
+
+The last five backups are in `/var/lib/obs-web/backups`. They can contain stream keys and are readable by root only. For a way back to the complete previous state, take a Proxmox snapshot or backup of the container first.
+
+**Coming from 1.0.0**, which has no updater yet, or updating by hand: in the folder with the repository `git pull`, then `bash scripts/setup.sh` in the container or `python scripts/provision.py setup` from your computer. OBS restarts only if something relevant changed.
 
 `python scripts/provision.py recreate --yes` **deletes the container** and builds it again. Export your scene collection first.
 

@@ -128,7 +128,7 @@ def setup():
     # setup.sh + files/ (admin panel, Kasm client additions) -> /root/obs-web/
     subprocess.run(SSH + [f'root@{ip}', 'rm -rf /root/obs-web && mkdir -p /root/obs-web'], check=True)
     subprocess.run(['scp', '-q', '-r', '-i', KEY, os.path.join(ROOT, 'scripts', 'setup.sh'),
-                    os.path.join(ROOT, 'scripts', 'files'), f'root@{ip}:/root/obs-web/'], check=True)
+                    os.path.join(ROOT, 'scripts', 'files'), os.path.join(ROOT, 'VERSION'), f'root@{ip}:/root/obs-web/'], check=True)
     conf = ''.join(f'{k}={v}\n' for k, v in (('OBSWEB_TIMEZONE', TIMEZONE), ('OBSWEB_LANGUAGE', LANGUAGE)))
     subprocess.run(SSH + [f'root@{ip}', 'cat > /root/obs-web/setup.env'], input=conf.encode(), check=True)
     # setup runs detached in the container (long apt/flatpak steps must not depend on the SSH session)

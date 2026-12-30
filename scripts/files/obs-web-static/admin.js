@@ -54,6 +54,7 @@
       await loadUsers();
       await loadNetwork();
       await loadBranding();
+      loadUpdate();
     }
   }
 
@@ -294,6 +295,53 @@
       netWasPending = false; netFilled = false; renderNet(d.network);
       msg($('#netMsg'), 'Previous settings restored.', 'ok');
     } catch (e) { msg($('#netPendingMsg'), e.message, 'err'); }
+  });
+
+  // ------------------------------------------------------------------ updates (admin)
+  let updRunning = false; let updTimer = null;
+  function renderUpdate(u) {
+    const p = u.progress; const was = updRunning;
+    updRunning = p.state === 'running';
+    const tb = $('#updInfo tbody'); tb.textContent = '';
+    const latest = u.check_error || (u.latest + (u.newer ? '' : ' · up to date'));
+    for (const [k, v, cls] of [
+      ['Installed version', u.installed || 'unknown'],
+      ['Latest version', latest, u.check_error ? 'bad' : (u.newer ? 'new' : 'good')],
+      ...(p.finished ? [['Last update', new Date(p.finished * 1000).toLocaleString(OW.lang === 'de' ? 'de-CH' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })]] : []),
+    ]) {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = T(k);
+      const b = document.createElement('td'); b.textContent = T(v); if (cls) b.className = cls;
+      tr.append(a, b); tb.append(tr);
+    }
+    $('#updBox').hidden = !updRunning;
+    $('#updStep').textContent = updRunning ? T(p.step) : '';
+    $('#updRun').disabled = updRunning;
+    $('#updRun').classList.toggle('primary', u.newer);
+    $('#updCheck').disabled = updRunning;
+    const notes = $('#updNotes'); notes.hidden = !u.notes; if (u.notes) notes.href = u.notes;
+    if (p.state === 'failed') msg($('#updMsg'), 'Update failed: ' + p.error, 'err');
+    else if (was && p.state === 'ok') {
+      msg($('#updMsg'), 'Update finished, the page reloads …', 'ok');
+      reloadSoon(4000);
+    } else if (updRunning) msg($('#updMsg'), '', '');
+    clearTimeout(updTimer);
+    if (updRunning) updTimer = setTimeout(loadUpdate, 2000);
+  }
+  async function loadUpdate() {
+    try { renderUpdate(await api('update')); } catch (e) {
+      // during an update the panel itself restarts: keep asking
+      if (updRunning) { clearTimeout(updTimer); updTimer = setTimeout(loadUpdate, 2000); } else msg($('#updMsg'), e.message, 'err');
+    }
+  }
+  $('#updCheck').addEventListener('click', async () => {
+    msg($('#updMsg'), 'Checking …', 'info');
+    try { const u = await api('update-check', {}); msg($('#updMsg'), '', ''); renderUpdate(u); } catch (e) { msg($('#updMsg'), e.message, 'err'); }
+  });
+  $('#updRun').addEventListener('click', async () => {
+    if (!ask('Update now?\n\nOBS restarts: NDI outputs, streams and recordings are interrupted. Do not do this during an event.')) return;
+    $('#updRun').disabled = true;
+    try { renderUpdate(await api('update', {})); } catch (e) { msg($('#updMsg'), e.message, 'err'); $('#updRun').disabled = false; }
   });
 
   // ------------------------------------------------------------------ own password

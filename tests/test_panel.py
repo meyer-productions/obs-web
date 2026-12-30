@@ -89,3 +89,13 @@ def test_password_never_ends_up_in_the_address():
     html = (ROOT / 'scripts/files/obs-web-static/login.html').read_text(encoding='utf-8')
     assert '<form method="post"' in html
     assert re.search(r'<button[^>]*id="submit"[^>]* disabled>', html)
+
+
+@pytest.mark.parametrize('user,code', [('admin', 200), ('studio', 403), ('stage', 403)])
+def test_only_administrators_update(user, code):
+    cookie = login(user)
+    assert call('update', cookie=cookie)[0] == code
+    assert call('update-check', {}, cookie=cookie)[0] == code
+    assert call('update', {}, cookie=cookie)[0] == code
+    if user == 'admin':  # a second start while the first one runs
+        assert call('update', {}, cookie=cookie)[0] == 400

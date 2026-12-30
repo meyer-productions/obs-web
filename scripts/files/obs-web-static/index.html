@@ -65,7 +65,7 @@
       </form>
     </details>
     <dl class="roles">
-      <dt>Administrator</dt><dd>Operate OBS, manage users, access protection, network and branding, restart OBS</dd>
+      <dt>Administrator</dt><dd>Operate OBS, manage users, access protection, network, updates and branding, restart OBS</dd>
       <dt>Operator</dt><dd>Operate OBS, restart OBS</dd>
       <dt>Viewer</dt><dd>Watch OBS only (no mouse or keyboard input)</dd>
     </dl>
@@ -103,6 +103,22 @@
       <span class="msg" id="obsMsg" role="status"></span>
     </div>
     <p class="hint">The browser connection stays open, OBS is back after a few seconds.</p>
+  </section>
+
+  <!-- Administrators: updates (only on request) -->
+  <section data-role="admin" hidden>
+    <h2>Updates</h2>
+    <table class="kv" id="updInfo"><tbody><tr><td class="muted">loading …</td></tr></tbody></table>
+    <div class="pending" id="updBox" hidden>
+      <p class="pending-title" id="updStep"></p>
+      <p>Please leave the container running. This takes a few minutes, the picture disappears briefly at the end.</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="updRun" disabled>Update now</button>
+      <button type="button" id="updCheck">Check again</button>
+      <span class="msg" id="updMsg" role="status"></span>
+    </div>
+    <p class="hint">Updates OBS-Web, Ubuntu, OBS, the NDI plugin and Planning Center Live, and restarts OBS. Scenes, profiles and settings are backed up first. Nothing is installed automatically. <a id="updNotes" target="_blank" rel="noopener" hidden>What is new</a></p>
   </section>
 
   <!-- Administrators: network (DHCP / static IPv4) -->
