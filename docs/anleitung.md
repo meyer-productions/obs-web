@@ -78,6 +78,8 @@ Im Panel unter **Updates** (nur Administratoren) oder mit `obs-web update` im Co
 
 Ein Update sichert zuerst Szenen, Profile und Einstellungen von OBS, aktualisiert dann OBS-Web, Ubuntu, OBS, das NDI-Plugin und Planning Center Live und startet am Schluss OBS neu. NDI-Ausgaben, Streams und Aufnahmen werden dabei unterbrochen, also nicht während eines Anlasses starten. Mindestens 3 GB Speicherplatz müssen frei sein.
 
+Der Schritt für OBS und das NDI-Plugin kann mehrere Minuten dauern. Meldungen wie `Cannot change ownership` sind dort normal. OBS-Web prüft danach die NDI-Bibliothek selbst und startet OBS nur neu, wenn sie vorhanden ist. Mitlesen: `tail -f /var/lib/obs-web/update.log`.
+
 Die letzten fünf Sicherungen liegen in `/var/lib/obs-web/backups`. Sie können Stream-Schlüssel enthalten und sind nur für root lesbar. Wer ganz zum vorherigen Stand zurück können will, macht vorher in Proxmox einen Snapshot oder ein Backup des Containers.
 
 **Von 1.0.0 aus**, das noch keinen Updater hat, oder von Hand: Im Ordner des Repositorys `git pull`, danach im Container `bash scripts/setup.sh` oder vom Computer aus `python scripts/provision.py setup`. OBS startet nur neu, wenn sich etwas Wesentliches geändert hat.

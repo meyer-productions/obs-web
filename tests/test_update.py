@@ -63,7 +63,7 @@ def test_restore_only_known_backups():
         U.restore('../../etc/passwd')
 
 
-def worker(monkeypatch, folders, latest, fail=''):
+def worker(monkeypatch, folders, latest, fail='', ndi='libndi.so.6.4.0'):
     calls = []
 
     def run(cmd, error):
@@ -79,6 +79,7 @@ def worker(monkeypatch, folders, latest, fail=''):
     monkeypatch.setattr(U, 'fetch_latest', lambda: latest)
     monkeypatch.setattr(U, 'download', lambda v: 'src')
     monkeypatch.setattr(U, 'run', run)
+    monkeypatch.setattr(U, 'ndi_runtime', lambda: ndi)
     code = U.worker()
     with open(U.STATE, encoding='utf-8') as f:
         return code, json.load(f), calls
@@ -100,3 +101,23 @@ def test_failed_setup_is_reported_and_obs_started_again(monkeypatch, folders):
     code, s, calls = worker(monkeypatch, folders, '1.2.0', fail='setup.sh')
     assert code == 1 and s['state'] == 'failed' and s['error'] == 'The installation failed.'
     assert calls[-1].endswith('obs-web start') and U.installed() == '1.1.0'
+
+
+def test_missing_ndi_library_is_reported_before_obs_restarts(monkeypatch, folders):
+    code, s, calls = worker(monkeypatch, folders, '1.2.0', ndi='')
+    assert code == 1 and s['state'] == 'failed' and 'NDI library' in s['error']
+    assert not any('restart-all' in c for c in calls)
+
+
+def test_ndi_runtime_needs_a_real_file(monkeypatch, folders):
+    lib = folders / 'files' / 'extra' / 'lib'
+    lib.mkdir(parents=True)
+    result = type('P', (), {'returncode': 0, 'stdout': f'{folders}\n'})
+    monkeypatch.setattr(U.subprocess, 'run', lambda *a, **k: result)
+    assert U.ndi_runtime() == ''
+    (lib / 'libndi.so.6.4.0').write_text('')
+    assert U.ndi_runtime() == ''
+    (lib / 'libndi.so.6.4.0').write_text('x')
+    assert U.ndi_runtime() == 'libndi.so.6.4.0'
+    result.returncode = 1
+    assert U.ndi_runtime() == ''

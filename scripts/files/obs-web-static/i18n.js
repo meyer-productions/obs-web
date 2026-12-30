@@ -67,6 +67,7 @@
     "Not enough disk space: at least 3 GB must be free.": "Zu wenig Speicherplatz: Mindestens 3 GB müssen frei sein.",
     "The installation failed.": "Die Installation ist fehlgeschlagen.",
     "The system updates failed.": "Die System-Updates sind fehlgeschlagen.",
+    "The NDI library is missing after the update. OBS was not restarted.": "Die NDI-Bibliothek fehlt nach dem Update. OBS wurde nicht neu gestartet.",
     "OBS did not start after the update.": "OBS ist nach dem Update nicht gestartet.",
     "Unexpected error, see the log.": "Unerwarteter Fehler, siehe Protokoll.",
     "OBS-Web version": "OBS-Web-Version",

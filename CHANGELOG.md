@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- The updater checks that the NDI library is still there before it restarts OBS, and reports a missing one instead of success
+
 ## 1.1.1
 
 - Setup shows the progress of package and Flatpak steps instead of staying silent for minutes

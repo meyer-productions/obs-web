@@ -6,6 +6,7 @@ Nothing is ever installed automatically - an update only starts when somebody as
 The update runs in its own systemd unit, because setup.sh restarts the panel. Progress is kept in
 STATE, the output in LOG. The running worker holds LOCK, so an aborted update is recognised.
 """
+import glob
 import json
 import os
 import re
@@ -28,6 +29,7 @@ RELEASES = VAR + '/releases'
 LOCK = '/run/obs-web-update.lock'
 UNIT = 'obs-web-update'
 OBS_USER = 'obs'
+NDI_EXT = 'com.obsproject.Studio.Plugin.DistroAV'
 OBS_CONFIG = '/home/obs/.var/app/com.obsproject.Studio/config/obs-studio'
 # scenes, profiles and settings; no logs, browser cache or plugin binaries
 BACKUP_ITEMS = ('basic', 'global.ini', 'user.ini', 'plugin_config')
@@ -242,6 +244,17 @@ def run(cmd, error):
         raise UpdateError(error)
 
 
+def ndi_runtime():
+    """Name of the installed NDI library, '' if it is missing or empty."""
+    p = subprocess.run(['flatpak', 'info', '--system', '--show-location', NDI_EXT],
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    if p.returncode or not p.stdout.strip():
+        return ''
+    files = glob.glob(os.path.join(glob.escape(p.stdout.strip()), 'files', 'extra', 'lib', 'libndi.so.6.*'))
+    files = [f for f in files if os.path.isfile(f) and os.path.getsize(f)]
+    return os.path.basename(max(files, key=len)) if files else ''
+
+
 def log_to_file():
     log = os.open(LOG, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     os.dup2(log, 1)
@@ -291,8 +304,14 @@ def worker():
                 run(APT + args, 'The system updates failed.')
             run(['/usr/local/sbin/obs-web-plugin-update'], None)
         step('Updating OBS and the NDI plugin …')
-        # reports an error for one NDI licence file in unprivileged containers although all is well
+        # tar cannot change the owner of the NDI files in unprivileged containers and reports errors,
+        # so the exit code says nothing: check the library itself, before the running OBS is touched
         run(['flatpak', 'update', '-y', '--system', '--noninteractive'], None)
+        print('Note: "Cannot change ownership" messages are expected here, the NDI library is checked now.')
+        ndi = ndi_runtime()
+        if not ndi:
+            raise UpdateError('The NDI library is missing after the update. OBS was not restarted.')
+        print(f'NDI runtime: {ndi}', flush=True)
         step('Restarting OBS …')
         run(['/usr/local/sbin/obs-web', 'restart-all'], None)
         for unit in ('kasmvnc.service', 'obs.service'):
