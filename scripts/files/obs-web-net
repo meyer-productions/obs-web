@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""obs-web-net – network settings of the container (same as Settings > Network in the panel).
+
+  obs-web-net                                         show configuration and live state
+  obs-web-net dhcp                                    DHCP (Proxmox manages the network again)
+  obs-web-net static <ip>/<prefix> <gateway> <dns> [dns2] [--search <domain>]
+  obs-web-net confirm | revert                        finish a change started in the panel
+
+Console changes apply immediately, without the 3-minute safety net of the panel.
+"""
+import sys
+
+sys.path.insert(0, '/usr/local/lib/obs-web-admin')
+import obswebnet as N  # noqa: E402
+
+
+def show():
+    s = N.state()
+    c, lv = s['configured'], s['live']
+    print(f"{'Assignment:':16} {'static (OBS-Web)' if c['mode'] == 'static' else 'DHCP (Proxmox)'}")
+    if c['mode'] == 'static':
+        print(f"{'Configured:':16} {c['address']}/{c['prefix']} ({N.mask(c['prefix'])}), Gateway {c['gateway']}")
+    print(f"{'Address:':16} {', '.join(lv['addresses']) or '-'}")
+    print(f"{'Gateway:':16} {lv['gateway'] or '-'}")
+    print(f"{'DNS:':16} {', '.join(c['dns']) or '-'}" + (f" (search {c['search']})" if c['search'] else ''))
+    print(f"{'MAC:':16} {lv['mac'] or '-'}")
+    p = s['pending']
+    if p:
+        print(f"{'Pending:':16} change waits for confirmation, {p['remaining']} s left "
+              f"(obs-web-net confirm | revert)")
+
+
+def main(argv):
+    if not argv:
+        return show()
+    cmd = argv[0]
+    try:
+        if cmd == 'dhcp':
+            N.apply_now({'mode': 'dhcp'})
+        elif cmd == 'static':
+            args = [a for a in argv[1:] if a != '--search']
+            search = argv[argv.index('--search') + 1] if '--search' in argv[:-1] else ''
+            if search:
+                args.remove(search)
+            if len(args) < 3 or '/' not in args[0]:
+                sys.exit(__doc__)
+            ip, prefix = args[0].split('/', 1)
+            N.apply_now(N.validate({'mode': 'static', 'address': ip, 'prefix': prefix, 'gateway': args[1],
+                                    'dns': args[2:], 'search': search}))
+        elif cmd == 'confirm':
+            p = N.pending()
+            if not p:
+                sys.exit('No pending change.')
+            N.confirm((N.targets(p) or [''])[0])
+        elif cmd == 'revert':
+            if not N.revert('reverted on the console'):
+                sys.exit('No pending change.')
+        else:
+            sys.exit(__doc__)
+    except N.NetError as e:
+        sys.exit(f'Error: {e}')
+    show()
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""OBS-Web access control on the console.
+
+    obs-web-auth                          show protection state and users
+    obs-web-auth on | off                 switch password protection on / off
+    obs-web-auth user add <name> <role>   new user (password is asked twice)
+    obs-web-auth user passwd <name>       new password
+    obs-web-auth user role <name> <role>  change role
+    obs-web-auth user del <name>          delete user
+    obs-web-auth apply                    write the Caddy configuration again
+
+Roles: admin (Administrator), operator (Bediener), viewer (Zuschauer). No default users.
+The same functions are available in the browser: sidebar button "OBS-Web".
+"""
+import getpass
+import sys
+
+sys.path.insert(0, '/usr/local/lib/obs-web-admin')
+import obswebauth as A  # noqa: E402
+
+
+def ask_password(name):
+    a = getpass.getpass(f'Password for {name}: ')
+    b = getpass.getpass('Repeat: ')
+    if a != b:
+        raise A.AccessError('The passwords do not match.')
+    return a
+
+
+def show(cfg):
+    print(f"Access protection: {'ON' if cfg['enabled'] else 'OFF (no password required)'}")
+    if not cfg['users']:
+        print('Users:             none')
+    for u in cfg['users']:
+        print(f"  {u['name']:<20} {A.ROLES[u['role']]}")
+
+
+def main(argv):
+    cfg = A.load()
+    if not argv:
+        show(cfg)
+        return
+    cmd = argv[0]
+    if cmd in ('on', 'off'):
+        A.set_enabled(cfg, cmd == 'on')
+    elif cmd == 'apply':
+        pass
+    elif cmd == 'user' and len(argv) >= 3:
+        sub, name = argv[1], argv[2]
+        if sub == 'add' and len(argv) == 4:
+            A.add_user(cfg, name, argv[3], ask_password(name))
+        elif sub == 'passwd':
+            if not A.find(cfg, name):
+                raise A.AccessError('User not found.')
+            A.set_password(cfg, name, ask_password(name))
+        elif sub == 'role' and len(argv) == 4:
+            A.set_role(cfg, name, argv[3])
+        elif sub == 'del':
+            A.delete_user(cfg, name)
+        else:
+            sys.exit(__doc__)
+    else:
+        sys.exit(__doc__)
+    A.save(cfg)
+    A.apply(cfg)
+    show(cfg)
+
+
+if __name__ == '__main__':
+    try:
+        main(sys.argv[1:])
+    except A.AccessError as e:
+        sys.exit(f'Fehler: {e}')
+    except KeyboardInterrupt:
+        sys.exit(1)

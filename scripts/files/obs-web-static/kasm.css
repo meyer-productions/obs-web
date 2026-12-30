@@ -1,0 +1,46 @@
+/* OBS-Web additions to the KasmVNC client (loaded via /obs-web/kasm.css) */
+
+/* meyer.productions brand instead of the Kasm logo (licence/version info stays in the Kasm settings) */
+@font-face {
+  font-family: "OBSWeb Montserrat"; font-weight: 500; font-style: normal; font-display: swap;
+  src: url("/obs-web/montserrat-latin-500-normal.woff2") format("woff2");
+}
+#noVNC_control_bar .noVNC_logo > :not(.obsweb_brand) { display: none !important; }
+#noVNC_control_bar .noVNC_logo {
+  display: block; margin: 0 0 6px; padding: 0; background: transparent !important;
+  border: 0 !important; box-shadow: none !important;
+}
+.obsweb_brand {
+  display: block; padding: 16px 16px 12px; text-decoration: none; color: #fff;
+  font: 500 17px/1.2 "OBSWeb Montserrat", "Montserrat", "Open Sans", Helvetica, Arial, sans-serif;
+  letter-spacing: -.01em; white-space: nowrap;
+}
+.obsweb_brand:hover, .obsweb_brand:focus-visible { color: #fff; text-decoration: none; opacity: .85; }
+
+/* own sidebar button: same size as the Kasm icons (JS copies the exact size, this is the fallback) */
+#obsweb_button, #obsweb_logout { width: 24px; height: 24px; object-fit: contain; }
+
+/* Sidebar reduced to what an OBS router needs: OBS-Web, clipboard, disconnect.
+   Hidden: fullscreen, extra keys / on-screen keyboard, game cursor mode, displays, Kasm settings
+   (sensible defaults are set on the server; licence info is shown in the OBS-Web panel). */
+.noVNC_button_div:has(> #noVNC_fullscreen_button),
+.noVNC_button_div:has(> #noVNC_toggle_extra_keys_button),
+.noVNC_button_div:has(> #noVNC_keyboard_button),
+.noVNC_button_div:has(> #noVNC_game_mode_button),
+.noVNC_button_div:has(> #noVNC_displays_button),
+.noVNC_button_div:has(> #noVNC_settings_button) { display: none !important; }
+
+/* settings dialog */
+#obsweb_modal {
+  position: fixed; inset: 0; z-index: 2147483000; display: none;
+  align-items: center; justify-content: center; background: rgba(8, 9, 12, .62);
+  backdrop-filter: blur(2px);
+}
+#obsweb_modal.open { display: flex; }
+#obsweb_dialog {
+  position: relative; width: min(600px, 94vw); height: min(780px, 92vh);
+  border-radius: 12px; overflow: hidden; background: #16181d;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55); border: 1px solid #2e323b;
+}
+#obsweb_dialog iframe { width: 100%; height: 100%; border: 0; display: block; background: #16181d; }
+

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBS-Web settings</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="" width="28" height="28">
+    <div class="grow">
+      <h1>OBS-Web</h1>
+      <p class="sub" id="who">…</p>
+    </div>
+    <div class="head-actions">
+      <div class="lang" id="lang" role="group" aria-label="Language / Sprache"></div>
+      <button type="button" class="small" id="logout" hidden>Sign out</button>
+      <button type="button" class="small icon" id="close" title="Close (Esc)" aria-label="Close" hidden>&#x2715;</button>
+    </div>
+  </header>
+
+  <!-- Administrators: access protection -->
+  <section data-role="admin" hidden>
+    <h2>Access protection</h2>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Access protection">
+        <label><input type="radio" name="prot" value="off"><span>Off</span></label>
+        <label><input type="radio" name="prot" value="on"><span>On</span></label>
+      </div>
+      <span class="msg" id="protMsg" role="status"></span>
+    </div>
+    <p class="hint" id="protHint"></p>
+  </section>
+
+  <!-- Administrators: users -->
+  <section data-role="admin" hidden>
+    <h2>Users</h2>
+    <table class="users" id="users"><tbody></tbody></table>
+    <p class="hint" id="noUsers" hidden>No users yet. Create an administrator first.</p>
+
+    <details id="addBox">
+      <summary>Add user</summary>
+      <form method="post" id="addForm" autocomplete="off">
+        <div class="grid">
+          <label class="field">Username
+            <input name="name" maxlength="32" pattern="[A-Za-z0-9._\-]{1,32}" spellcheck="false" required autocomplete="off">
+          </label>
+          <label class="field">Role
+            <select name="role"></select>
+          </label>
+          <label class="field">Password
+            <input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password">
+          </label>
+          <label class="field">Repeat
+            <input name="password2" type="password" maxlength="128" required autocomplete="new-password">
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary">Add</button>
+          <span class="msg" id="addMsg" role="status"></span>
+        </div>
+      </form>
+    </details>
+    <dl class="roles">
+      <dt>Administrator</dt><dd>Operate OBS, manage users, access protection, network and branding, restart OBS</dd>
+      <dt>Operator</dt><dd>Operate OBS, restart OBS</dd>
+      <dt>Viewer</dt><dd>Watch OBS only (no mouse or keyboard input)</dd>
+    </dl>
+  </section>
+
+  <!-- Logged-in users: own password -->
+  <section data-self hidden>
+    <h2>My password</h2>
+    <form method="post" id="myForm" autocomplete="off">
+      <div class="grid">
+        <label class="field">New password
+          <input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password">
+        </label>
+        <label class="field">Repeat
+          <input name="password2" type="password" maxlength="128" required autocomplete="new-password">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Change password</button>
+        <span class="msg" id="myMsg" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <table class="kv" id="status"><tbody><tr><td class="muted">loading …</td></tr></tbody></table>
+    <p class="urls" id="urls"></p>
+  </section>
+
+  <section data-role="admin operator" hidden>
+    <h2>OBS</h2>
+    <div class="actions first">
+      <button type="button" id="restart">Restart OBS</button>
+      <span class="msg" id="obsMsg" role="status"></span>
+    </div>
+    <p class="hint">The browser connection stays open, OBS is back after a few seconds.</p>
+  </section>
+
+  <!-- Administrators: network (DHCP / static IPv4) -->
+  <section data-role="admin" hidden>
+    <h2>Network</h2>
+    <table class="kv" id="netLive"><tbody><tr><td class="muted">loading …</td></tr></tbody></table>
+
+    <div class="pending" id="netPending" hidden>
+      <p class="pending-title">New network settings active – confirmation required</p>
+      <p id="netPendingText"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="netConfirm" hidden>Keep settings</button>
+        <button type="button" id="netRevert">Revert now</button>
+        <span class="msg" id="netPendingMsg" role="status"></span>
+      </div>
+    </div>
+
+    <form method="post" id="netForm" autocomplete="off">
+      <div class="seg first-field" role="radiogroup" aria-label="Address assignment">
+        <label><input type="radio" name="mode" value="dhcp"><span>DHCP (automatic)</span></label>
+        <label><input type="radio" name="mode" value="static"><span>Static</span></label>
+      </div>
+      <div class="grid" id="netStatic">
+        <label class="field">IP address
+          <input name="address" inputmode="decimal" spellcheck="false" placeholder="e.g. 192.168.1.50">
+        </label>
+        <label class="field">Subnet mask
+          <input name="prefix" inputmode="decimal" spellcheck="false" placeholder="255.255.255.0">
+        </label>
+        <label class="field">Gateway
+          <input name="gateway" inputmode="decimal" spellcheck="false" placeholder="e.g. 192.168.1.1">
+        </label>
+        <label class="field">Search domain <span class="opt">(optional)</span>
+          <input name="search" maxlength="120" spellcheck="false">
+        </label>
+        <label class="field">DNS server 1
+          <input name="dns1" inputmode="decimal" spellcheck="false">
+        </label>
+        <label class="field">DNS server 2 <span class="opt">(optional)</span>
+          <input name="dns2" inputmode="decimal" spellcheck="false">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Apply</button>
+        <span class="msg" id="netMsg" role="status"></span>
+      </div>
+    </form>
+    <p class="hint">Safety net: after “Apply” the previous address stays reachable for another 3 minutes. Open the new address in the browser and confirm there – otherwise OBS-Web restores the old settings automatically. Choose a static address outside the DHCP range. The setting applies inside the container; Proxmox keeps showing “DHCP”.</p>
+  </section>
+
+  <!-- Administrators: branding (login page + sidebar) -->
+  <section data-role="admin" hidden>
+    <h2>Branding</h2>
+    <form method="post" id="brandForm" autocomplete="off">
+      <label class="field">Wordmark <span class="opt">(login page and sidebar)</span>
+        <input name="wordmark" maxlength="40" placeholder="meyer.productions">
+      </label>
+      <label class="field">Description <span class="opt">(on the login page below “OBS-Web”, e.g. company / purpose)</span>
+        <input name="description" maxlength="120" placeholder="e.g. company name · OBS control">
+      </label>
+      <label class="field">Wordmark link <span class="opt">(empty = no link)</span>
+        <input name="link" maxlength="200" placeholder="https://meyer.productions/" inputmode="url">
+      </label>
+      <div class="actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="brandReset">Default</button>
+        <span class="msg" id="brandMsg" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <footer>OBS-Web · AI Driven by <a href="https://meyer.productions/" target="_blank" rel="noopener">meyer.productions</a> · Display: <a href="https://github.com/kasmtech/KasmVNC" target="_blank" rel="noopener">KasmVNC</a> (GPL-2.0)<br>NDI® is a registered trademark of Vizrt NDI AB · <a href="https://ndi.video/" target="_blank" rel="noopener">ndi.video</a></footer>
+</main>
+
+<template id="userRow">
+  <tr>
+    <td class="name"></td>
+    <td><select class="role" aria-label="Role"></select></td>
+    <td class="ops">
+      <button type="button" class="small pw">Password</button>
+      <button type="button" class="small danger del">Delete</button>
+    </td>
+  </tr>
+</template>
+<script src="i18n.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

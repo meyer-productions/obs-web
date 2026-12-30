@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBS-Web demo</title>
+<link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/obs-web/kasm.css">
+</head>
+<body>
+<!-- Drawing of an OBS window. In the container the real OBS is shown here (KasmVNC). -->
+<div id="noVNC_control_bar">
+  <h1 class="noVNC_logo"></h1>
+  <div class="noVNC_button_div"><input type="image" class="noVNC_button" id="noVNC_settings_button" alt="" src="/obs-web/icon.svg"> Kasm</div>
+</div>
+<main class="obs">
+  <div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Docks</span><span>Profile</span><span>Scene Collection</span><span>Tools</span><span>Help</span></div>
+  <div class="stage"><div class="frame">
+    <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Demo picture">
+      <defs>
+        <linearGradient id="b" x2="0" y2="1"><stop stop-color="#1b1030"/><stop offset="1" stop-color="#3b1236"/></linearGradient>
+        <linearGradient id="l" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect width="960" height="540" fill="url(#b)"/>
+      <g fill="url(#l)"><path d="M170 0h30l130 430H60z" opacity=".5"/><path d="M465 0h30l120 430H345z" opacity=".75"/><path d="M760 0h30l110 430H630z" opacity=".5"/></g>
+      <path d="M0 420h960v120H0z" fill="#120a1d"/>
+      <g fill="#0b0712"><circle cx="480" cy="268" r="26"/><path d="M438 420v-86q0-34 42-34t42 34v86z"/><circle cx="265" cy="296" r="21"/><path d="M232 420v-68q0-28 33-28t33 28v68z"/><circle cx="700" cy="296" r="21"/><path d="M667 420v-68q0-28 33-28t33 28v68z"/></g>
+      <rect x="56" y="440" width="330" height="58" rx="6" fill="#e4002b"/><text x="78" y="477" fill="#fff" font-size="26" font-weight="600">Main stage · live</text>
+    </svg></div>
+  </div>
+  <div class="docks">
+    <section><h2>Scenes</h2><ul><li class="on">Program to stage</li><li>Camera 1 full</li><li>Slides full</li><li>Multiview</li></ul></section>
+    <section><h2>Sources</h2><ul><li><b>NDI®</b>Camera 1</li><li><b>NDI®</b>Camera 2</li><li><b>NDI®</b>Slides</li><li><b>NDI®</b>Stage wide</li></ul></section>
+    <section class="mix"><h2>Audio Mixer</h2><p>Main mix <i style="--v:72%"></i></p><p>Ambience <i style="--v:46%"></i></p></section>
+    <section class="ctl"><h2>Controls</h2><button>Start Streaming</button><button>Start Recording</button><button class="on">NDI Output: Program</button><button>Studio Mode</button></section>
+  </div>
+  <div class="bar"><span>CPU: 6.4%</span><span>50.00 / 50.00 FPS</span></div>
+</main>
+<script src="/obs-web/i18n.js"></script>
+<script src="/obs-web/kasm.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# scripts run on Linux – always LF
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+.env.example text eol=lf
+# files that end up in the container – always LF
+scripts/files/** text eol=lf
+*.woff2 binary
+*.png binary
