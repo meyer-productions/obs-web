@@ -82,6 +82,8 @@ The last five backups are in `/var/lib/obs-web/backups`. They can contain stream
 
 **Coming from 1.0.0**, which has no updater yet, or updating by hand: in the folder with the repository `git pull`, then `bash scripts/setup.sh` in the container or `python scripts/provision.py setup` from your computer. OBS restarts only if something relevant changed.
 
+If the shell says `obs-web: command not found` after `pct enter`, use the full path: `/usr/local/sbin/obs-web`.
+
 `python scripts/provision.py recreate --yes` **deletes the container** and builds it again. Export your scene collection first.
 
 ## API token

@@ -20,6 +20,7 @@ OBS-Web lässt OBS Studio in einem kleinen Proxmox-Container laufen und zeigt di
 - **Benutzer und Rollen.** Administrator, Bediener und Zuschauer. Zuschauer sehen zu und können weder klicken noch tippen.
 - **Netzwerk mit Sicherheitsnetz.** Im Browser von DHCP auf eine feste Adresse wechseln. Ohne Bestätigung gilt nach 3 Minuten wieder die alte.
 - **Kommt von selbst zurück.** Nach einem Absturz ist OBS nach rund 5 Sekunden wieder da, ohne Frage nach dem abgesicherten Modus.
+- **Updates im Panel.** Zeigt neue Versionen an und installiert sie auf Knopfdruck, mit Sicherung von Szenen und Einstellungen. Nie von selbst.
 - **GPU nach Wunsch.** Mit durchgereichtem `/dev/dri/renderD128` rechnen OBS und Anzeige in Hardware.
 - **Fernsteuerbar.** obs-websocket auf Port 4455, zum Beispiel für Bitfocus Companion.
 - **Deutsch und Englisch**, im Panel umschaltbar, mit eigenem Schriftzug auf der Login-Seite.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0
+## 1.1.0 (pre-release)
 
 - Updates in the panel (administrators) and with `obs-web update`: OBS-Web itself, Ubuntu, OBS, NDI plugin and Planning Center Live
 - Backup of scenes, profiles and settings before every update, `obs-web-update restore` brings them back

@@ -27,6 +27,7 @@ OBS-Web runs OBS Studio in a small Proxmox container and shows its complete inte
 - **Users and roles.** Administrator, operator and viewer. Viewers can watch and cannot click or type.
 - **Network settings with a safety net.** Change from DHCP to a static address in the browser. Without confirmation the old address returns after 3 minutes.
 - **Comes back by itself.** OBS restarts about 5 seconds after a crash, without the safe mode question.
+- **Updates in the panel.** Shows new versions and installs them on request, with a backup of scenes and settings first. Never on its own.
 - **GPU optional.** With `/dev/dri/renderD128` passed through, OBS and the display render in hardware.
 - **Ready for remote control.** obs-websocket on port 4455, for example for Bitfocus Companion.
 - **English and German**, switchable in the panel, with your own wordmark on the sign-in page.

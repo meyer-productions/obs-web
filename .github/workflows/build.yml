@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"   # Ubuntu 24.04, as in the container
       - run: pip install pytest pyflakes bcrypt
-      - run: python -m pyflakes scripts tools tests scripts/files/obs-web-auth scripts/files/obs-web-net
+      - run: python -m pyflakes scripts tools tests scripts/files/obs-web-auth scripts/files/obs-web-net scripts/files/obs-web-update
       - run: bash -n scripts/setup.sh && shellcheck -S warning scripts/setup.sh
       - run: for f in scripts/files/obs-web-static/*.js; do node --check "$f"; done
       - run: python -m pytest -q
@@ -28,6 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md
+      # notes: only the section of this version; "(pre-release)" in its heading marks a pre-release
+      - run: |
+          v="$(cat VERSION)"
+          awk -v v="$v" '/^## /{p=($2==v); next} p' CHANGELOG.md > /tmp/notes.md
+          test -s /tmp/notes.md
+          flag=""
+          if grep -qxF "## $v (pre-release)" CHANGELOG.md; then flag="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file /tmp/notes.md $flag
         env:
           GH_TOKEN: ${{ github.token }}

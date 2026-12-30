@@ -82,6 +82,8 @@ Die letzten fünf Sicherungen liegen in `/var/lib/obs-web/backups`. Sie können 
 
 **Von 1.0.0 aus**, das noch keinen Updater hat, oder von Hand: Im Ordner des Repositorys `git pull`, danach im Container `bash scripts/setup.sh` oder vom Computer aus `python scripts/provision.py setup`. OBS startet nur neu, wenn sich etwas Wesentliches geändert hat.
 
+Meldet die Shell nach `pct enter` «obs-web: command not found», hilft der ganze Pfad: `/usr/local/sbin/obs-web`.
+
 `python scripts/provision.py recreate --yes` **löscht den Container** und baut ihn neu auf. Exportiere vorher deine Szenensammlung.
 
 ## API-Token
