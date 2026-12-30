@@ -78,7 +78,7 @@ In the panel under **Updates** (administrators only), or with `obs-web update` i
 
 An update backs up the OBS scenes, profiles and settings, then updates OBS-Web, Ubuntu, OBS, the NDI plugin and Planning Center Live, and finally restarts OBS. NDI outputs, streams and recordings are interrupted, so do not start it during an event. At least 3 GB of disk space must be free.
 
-The step for OBS and the NDI plugin can take several minutes. Messages like `Cannot change ownership` are expected there. OBS-Web then checks the NDI library itself and restarts OBS only if it is present. To follow along: `tail -f /var/lib/obs-web/update.log`.
+The step for OBS and the NDI plugin can take several minutes. Messages like `Cannot change ownership` are expected there. OBS-Web then checks the NDI library itself and restarts OBS only if it is present. If the step hangs for more than 30 minutes, OBS-Web stops it, restarts OBS and reports it. To follow along: `tail -f /var/lib/obs-web/update.log`.
 
 The last five backups are in `/var/lib/obs-web/backups`. They can contain stream keys and are readable by root only. For a way back to the complete previous state, take a Proxmox snapshot or backup of the container first.
 

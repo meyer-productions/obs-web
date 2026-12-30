@@ -290,6 +290,22 @@ cat > /usr/local/sbin/obs-web <<'EOF'
 set -uo pipefail
 u=obs; uid="$(id -u "$u")"
 uctl() { runuser -u "$u" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user "$@"; }
+logdir="/home/$u/.var/app/com.obsproject.Studio/config/obs-studio/logs"
+newest_log() { ls -t "$logdir" 2>/dev/null | head -1; }
+# seconds since OBS was started; a large number if unknown
+obs_age() {
+  local t; t="$(uctl show --timestamp=unix -p ActiveEnterTimestamp --value obs.service 2>/dev/null)"; t="${t#@}"
+  case "$t" in ''|*[!0-9]*) echo 999999 ;; *) echo $(( $(date +%s) - t )) ;; esac
+}
+# OBS writes a new log on every start: wait up to 45 s until it reports the NDI plugin
+wait_ndi() {
+  local old="$1" new
+  for _ in $(seq 45); do
+    new="$(newest_log)"
+    [ -n "$new" ] && [ "$new" != "$old" ] && grep -q 'plugin loaded (full NDI features)' "$logdir/$new" && { sleep 3; return; }
+    sleep 1
+  done
+}
 case "${1:-status}" in
   status)
     printf '%-19s %s\n' "KasmVNC:" "$(uctl is-active kasmvnc.service)"
@@ -299,10 +315,9 @@ case "${1:-status}" in
     printf '%-19s %s\n' "Avahi:" "$(systemctl is-active avahi-daemon)"
     printf '%-19s %s\n' "Access protection:" "$(python3 -c 'import json; c=json.load(open("/etc/obs-web/access.json")); print(("on" if c.get("enabled") else "off") + ", %d users" % len(c.get("users", [])))' 2>/dev/null || echo off)"
     printf '%-19s %s\n' "GPU:" "$([ -e /dev/dri/renderD128 ] && echo /dev/dri/renderD128 || echo 'none (software)')"
-    logdir=/home/$u/.var/app/com.obsproject.Studio/config/obs-studio/logs
-    lastlog="$logdir/$(ls -t "$logdir" 2>/dev/null | head -1)"
+    lastlog="$logdir/$(newest_log)"
     printf '%-19s %s\n' "Renderer:" "$(grep -m1 -o 'OpenGL on adapter .*' "$lastlog" 2>/dev/null | sed 's/OpenGL on adapter //')"
-    printf '%-19s %s\n' "NDI plugin:" "$(grep -q 'plugin loaded (full NDI features)' "$lastlog" 2>/dev/null && echo 'loaded (full NDI features)' || echo 'NOT loaded – see: obs-web logs')"
+    printf '%-19s %s\n' "NDI plugin:" "$(grep -q 'plugin loaded (full NDI features)' "$lastlog" 2>/dev/null && echo 'loaded (full NDI features)' || { [ "$(obs_age)" -lt 60 ] && echo 'starting …' || echo 'NOT loaded – see: obs-web logs'; })"
     printf '%-19s %s\n' "OBS-Web version:" "$(cat /usr/local/lib/obs-web-admin/VERSION 2>/dev/null || echo -)"
     printf '%-19s %s\n' "OBS version:" "$(flatpak info --system com.obsproject.Studio 2>/dev/null | awk -F': ' '/Version/{print $2; exit}')"
     printf '%-19s %s\n' "DistroAV:" "$(flatpak info --system com.obsproject.Studio.Plugin.DistroAV 2>/dev/null | awk -F': ' '/Version/{print $2; exit}')"
@@ -318,7 +333,10 @@ case "${1:-status}" in
     printf '%-19s %s\n' "" "https://$(hostname).local/"
     ;;
   restart|stop|start) uctl "$1" obs.service; [ "$1" != stop ] && sleep 2; uctl is-active obs.service ;;
-  restart-all) uctl restart kasmvnc.service obs.service; systemctl restart caddy; sleep 3; "$0" status ;;
+  restart-all)
+    before="$(newest_log)"
+    uctl restart kasmvnc.service obs.service; systemctl restart caddy
+    wait_ndi "$before"; "$0" status ;;
   logs) journalctl _SYSTEMD_USER_UNIT=obs.service -n "${2:-80}" --no-pager ;;
   update)
     # OBS-Web, Ubuntu, OBS, DistroAV and plugin; makes a backup first and restarts OBS at the end

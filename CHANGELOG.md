@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3
+
+- The updater stops the OBS and NDI step after 30 minutes if it hangs, restarts OBS and reports it instead of waiting forever
+- `obs-web restart-all` waits until OBS has loaded the NDI plugin, and the status shows "starting" instead of "NOT loaded" right after a restart
+
 ## 1.1.2
 
 - The updater checks that the NDI library is still there before it restarts OBS, and reports a missing one instead of success

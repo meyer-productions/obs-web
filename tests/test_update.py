@@ -63,7 +63,7 @@ def test_restore_only_known_backups():
         U.restore('../../etc/passwd')
 
 
-def worker(monkeypatch, folders, latest, fail='', ndi='libndi.so.6.4.0'):
+def worker(monkeypatch, folders, latest, fail='', ndi='libndi.so.6.4.0', flatpak=0):
     calls = []
 
     def run(cmd, error):
@@ -72,6 +72,7 @@ def worker(monkeypatch, folders, latest, fail='', ndi='libndi.so.6.4.0'):
             raise U.UpdateError(error)
         if 'setup.sh' in calls[-1]:
             (folders / 'version_file').write_text(latest)
+        return flatpak if 'flatpak update' in calls[-1] else 0
 
     monkeypatch.setattr(U, 'lock', lambda: open(U.LOCK, 'w'))
     monkeypatch.setattr(U, 'log_to_file', lambda: None)
@@ -107,6 +108,19 @@ def test_missing_ndi_library_is_reported_before_obs_restarts(monkeypatch, folder
     code, s, calls = worker(monkeypatch, folders, '1.2.0', ndi='')
     assert code == 1 and s['state'] == 'failed' and 'NDI library' in s['error']
     assert not any('restart-all' in c for c in calls)
+
+
+@pytest.mark.parametrize('code', [124, 137])
+def test_stalled_flatpak_restarts_obs_and_is_reported(monkeypatch, folders, code):
+    result, s, calls = worker(monkeypatch, folders, '1.2.0', flatpak=code)
+    assert any(c.startswith('timeout -k 60 1800 flatpak update') for c in calls)
+    assert any('restart-all' in c for c in calls)
+    assert result == 1 and s['state'] == 'failed' and 'took too long' in s['error']
+
+
+def test_other_flatpak_exit_codes_are_no_failure(monkeypatch, folders):
+    result, s, _ = worker(monkeypatch, folders, '1.2.0', flatpak=1)
+    assert result == 0 and s['state'] == 'ok'
 
 
 def test_ndi_runtime_needs_a_real_file(monkeypatch, folders):

@@ -238,10 +238,15 @@ APT = ['env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', '-y', '-q', '-o', 'DP
        '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold']
 
 
+FLATPAK_LIMIT = 30 * 60  # seconds
+
+
 def run(cmd, error):
     print('$ ' + ' '.join(cmd), flush=True)
-    if subprocess.run(cmd, stdin=subprocess.DEVNULL).returncode and error:
+    code = subprocess.run(cmd, stdin=subprocess.DEVNULL).returncode
+    if code and error:
         raise UpdateError(error)
+    return code
 
 
 def ndi_runtime():
@@ -306,7 +311,10 @@ def worker():
         step('Updating OBS and the NDI plugin …')
         # tar cannot change the owner of the NDI files in unprivileged containers and reports errors,
         # so the exit code says nothing: check the library itself, before the running OBS is touched
-        run(['flatpak', 'update', '-y', '--system', '--noninteractive'], None)
+        # A stalled connection would block Flatpak forever; timeout returns 124, or 137 if it had to kill.
+        code = run(['timeout', '-k', '60', str(FLATPAK_LIMIT),
+                    'flatpak', 'update', '-y', '--system', '--noninteractive'], None)
+        timed_out = code in (124, 137)
         print('Note: "Cannot change ownership" messages are expected here, the NDI library is checked now.')
         ndi = ndi_runtime()
         if not ndi:
@@ -318,6 +326,8 @@ def worker():
             run(['runuser', '-u', OBS_USER, '--', 'sh', '-c',
                  f'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-active {unit}'],
                 'OBS did not start after the update.')
+        if timed_out:  # parts may be new already, so OBS was restarted first
+            raise UpdateError('Updating OBS took too long and was stopped. OBS is running, please try again later.')
         s.update(state='ok', to=installed())
         for old in os.listdir(RELEASES) if os.path.isdir(RELEASES) else []:
             if old != s['to']:
